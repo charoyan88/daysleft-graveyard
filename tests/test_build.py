@@ -19,7 +19,7 @@ import build  # noqa: E402
 HOSTILE = '</blockquote><script>alert(1)</script><img src=x onerror=alert(2)> " onmouseover="x" \'&amp;'
 CFG = {"repo": "charoyan88/daysleft-graves", "code_repo": "charoyan88/tenant",
        "living": {"name": "Tenant II", "url": "https://live.daysleft.live"}, "contact": "",
-       "refunds_url": "https://live.daysleft.live/rules#refunds"}
+       "refund_days": 7}
 
 
 class Tags(HTMLParser):
@@ -128,7 +128,9 @@ class BuildTest(unittest.TestCase):
         self.assertIn('href="https://live.daysleft.live/"', page)
         self.assertNotIn("Side by side", page)
         self.assertIn("The author&#8217;s contact address is not published yet.", page)
-        self.assertIn('href="https://live.daysleft.live/rules#refunds"', page)
+        self.assertIn("on request within 7 days of the payment, also for an order an agent did not answer "
+                      "because it died.", page)
+        self.assertNotIn("rules#refunds", page)  # the live site dies with its agent: no link there
         self.assertTrue((self.out / "assets" / "fonts" / "ibm-plex-sans-latin-400-normal.woff2").is_file())
         self.assert_self_contained()
 
@@ -292,7 +294,8 @@ class BuildTest(unittest.TestCase):
         self.assertLess(len(points), 2100)
 
     def test_site_config_is_checked(self) -> None:
-        bad = [{**CFG, "repo": "x"}, {**CFG, "refunds_url": "http://x"},
+        bad = [{**CFG, "repo": "x"}, {**CFG, "code_repo": "x"}, {**CFG, "refund_days": 0},
+               {**CFG, "refund_days": "7"}, {**CFG, "refund_days": True},
                {**CFG, "living": {"name": "A", "url": "javascript:alert(1)"}}, {**CFG, "living": {"name": ""}}]
         for cfg in bad:
             path = Path(self.tmp.name) / "site.json"
@@ -303,6 +306,15 @@ class BuildTest(unittest.TestCase):
     def test_repo_site_json_is_valid(self) -> None:
         cfg = build.load_config(Path(build.__file__).with_name("site.json"))
         self.assertEqual(cfg["repo"], "charoyan88/daysleft-graves")
+        self.assertEqual(cfg["code_repo"], "")  # the code repository is private for now
+
+    def test_code_version_without_a_code_repo_is_shown_without_a_link(self) -> None:
+        self.add(life(datetime(2026, 11, 2, 12, tzinfo=timezone.utc)))
+        self.run_build({**CFG, "code_repo": ""})
+        g1 = self.html("tenant-i/index.html")
+        self.assertIn("0123456789abcdef0123456789abcdef01234567", g1)
+        self.assertNotIn("/commit/0123456789abcdef", g1)
+        self.assertNotIn("charoyan88/tenant", g1)
 
     def test_money_formatting(self) -> None:
         self.assertEqual(build.usd(Decimal("-0.355")), "−$0.36")

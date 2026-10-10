@@ -46,14 +46,20 @@ def warn(msg: str) -> None:
 def load_config(path: Path) -> dict[str, Any]:
     """site.json, edited by the author. Mistakes here fail the build loudly."""
     cfg = json.loads(path.read_text(encoding="utf-8"))
-    if not REPO_RE.fullmatch(cfg.get("repo", "")) or not REPO_RE.fullmatch(cfg.get("code_repo", "")):
-        raise SystemExit("site.json: repo and code_repo must look like owner/name")
+    if not REPO_RE.fullmatch(cfg.get("repo", "")):
+        raise SystemExit("site.json: repo must look like owner/name")
+    # Empty while the code repository is private: a link to it would be a dead end for every visitor.
+    if cfg.get("code_repo", "") and not REPO_RE.fullmatch(cfg["code_repo"]):
+        raise SystemExit("site.json: code_repo must look like owner/name, or be empty")
     living = cfg.get("living")
     if living is not None and not (isinstance(living.get("name"), str) and living["name"].strip()):
         raise SystemExit("site.json: living.name must be a non-empty string, or living must be null")
-    for url in ([living["url"]] if living else []) + [cfg.get("refunds_url", "")]:
-        if not (isinstance(url, str) and url.startswith("https://")):
-            raise SystemExit(f"site.json: {url!r} must start with https://")
+    if living and not (isinstance(living.get("url"), str) and living["url"].startswith("https://")):
+        raise SystemExit(f"site.json: {living.get('url')!r} must start with https://")
+    # The refund rule is stated here, not linked: the live site is gone once its agent dies.
+    days = cfg.get("refund_days")
+    if not (type(days) is int and days > 0):
+        raise SystemExit("site.json: refund_days must be a positive whole number")
     if not isinstance(cfg.get("contact", ""), str):
         raise SystemExit("site.json: contact must be a string")
     return cfg
@@ -215,7 +221,7 @@ def footer(cfg: dict[str, Any], prefix: str, extra: str = "") -> str:
     return f"""<footer class="foot">
 {extra}<span>Every grave is a commit in <a href="https://github.com/{e(repo)}">github.com/{e(repo)}</a>, so none of them can be quietly edited.</span>
 <span>{contact}</span>
-<span>Refunds for orders are made by hand by the author: <a href="{e(cfg['refunds_url'])}">the refund policy</a>.</span>
+<span>Refunds for orders are made by hand by the author, on request within {e(cfg["refund_days"])} days of the payment, also for an order an agent did not answer because it died.</span>
 </footer>"""
 
 
@@ -414,7 +420,7 @@ def grave_page(g: dict[str, Any], cfg: dict[str, Any]) -> str:
              f'<dd class="note">withdrawals and corrections</dd></div>' if g["other"] else "")
     code = g["code_version"]
     code_html = (f'<a href="https://github.com/{e(cfg["code_repo"])}/commit/{e(code)}">{e(code[:12])}</a>'
-                 if SHA_RE.fullmatch(code) else e(code))
+                 if cfg.get("code_repo") and SHA_RE.fullmatch(code) else e(code))
     default = '<span class="faint">code default</span>'
     rules = "\n".join(f"<dt>{e(k)}</dt><dd>{e(v) if v is not None else default}</dd>"
                       for k, v in sorted(g["rules"].items())) or "<dt>none recorded</dt><dd></dd>"

@@ -32,10 +32,10 @@ Content-Security-Policy allows only this site's own styles and fonts.
 | key | meaning |
 | --- | --- |
 | `repo` | this repository, for the commit links |
-| `code_repo` | the Tenant code repository, for the `code_version` link |
+| `code_repo` | the Tenant code repository, for the `code_version` link; empty while it is private (the version is shown without a link) |
 | `living` | `{"name", "url"}` of the agent alive now, or `null`; change it when a new agent starts |
 | `contact` | the author's contact; empty = "not published yet" |
-| `refunds_url` | the refund policy on the live site |
+| `refund_days` | the refund window in days, as on the live site's rules (`REFUND_WITHIN` in tenant/web.py); stated in the footer because the live site dies with its agent |
 
 ## Build and test
 
