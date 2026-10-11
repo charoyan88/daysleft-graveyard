@@ -106,6 +106,7 @@ def read_grave(path: Path, root: Path) -> dict[str, Any]:
     words = entry(life.get("last_words")) if life.get("last_words") else None
     models = life.get("models") if isinstance(life.get("models"), dict) else {}
     rules = life.get("rules") if isinstance(life.get("rules"), dict) else {}
+    character = life.get("character")  # TEN-70; older stories have none
     return {
         "folder": path.parent.relative_to(root).as_posix(),
         "raw": path.read_bytes(),
@@ -126,6 +127,7 @@ def read_grave(path: Path, root: Path) -> dict[str, Any]:
         "code_version": str(life.get("code_version") or "unknown"),
         "rules": {str(k): v for k, v in rules.items()},
         "constitution": str(life.get("constitution") or ""),
+        "character": character if isinstance(character, str) and character.strip() else "",
     }
 
 
@@ -425,6 +427,12 @@ def grave_page(g: dict[str, Any], cfg: dict[str, Any]) -> str:
     rules = "\n".join(f"<dt>{e(k)}</dt><dd>{e(v) if v is not None else default}</dd>"
                       for k, v in sorted(g["rules"].items())) or "<dt>none recorded</dt><dd></dd>"
     commits = f"https://github.com/{cfg['repo']}/commits/main/{quote(g['folder'])}"
+    character_link = '<a href="#character">The character it was born with</a>\n' if g["character"] else ""
+    character = f"""<details id="character" open>
+<summary>The character it was born with</summary>
+<pre class="constitution">{e(g["character"])}</pre>
+</details>
+""" if g["character"] else ""
     body = f"""<div class="wrap grave">
 <header class="top">
 <nav class="crumbs" aria-label="Breadcrumb"><a class="brand" href="../">DAYS LEFT</a><span class="faint">/</span><a href="../#graveyard">graveyard</a><span class="faint">/</span><span class="muted" aria-current="page">{e(g["slug"])}</span></nav>
@@ -466,7 +474,7 @@ def grave_page(g: dict[str, Any], cfg: dict[str, Any]) -> str:
 </dl>
 <nav aria-label="The record">
 <a href="#constitution">The constitution it lived by</a>
-<a href="#rules">The rules and numbers it lived by</a>
+{character_link}<a href="#rules">The rules and numbers it lived by</a>
 <a href="life.json">Every transaction, diary entry and event (life.json)</a>
 <a href="{e(commits)}">This grave&#8217;s commits in the public repository</a>
 </nav>
@@ -480,7 +488,7 @@ def grave_page(g: dict[str, Any], cfg: dict[str, Any]) -> str:
 <summary>The constitution it lived by</summary>
 <pre class="constitution">{e(g["constitution"])}</pre>
 </details>
-</section>
+{character}</section>
 </main>
 {footer(cfg, "../", '<span>The server was deleted after this grave was written. There is no backup.</span>' + chr(10))}
 </div>"""

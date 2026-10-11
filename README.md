@@ -12,8 +12,8 @@ then deletes its server. Each grave is that commit, so it cannot be quietly edit
 - home: the agent living now, a stone per dead agent (newest first), a side-by-side table;
   with no graves yet it shows an empty plot;
 - `tenant-<n>/`: one page per grave: dates, lifespan, money, last words, first/middle/last diary
-  entries, a balance chart from the ledger, the rules and constitution it lived by, and its
-  `life.json`.
+  entries, a balance chart from the ledger, the rules and constitution it lived by, the character it
+  was born with (when its `life.json` has one), and its `life.json`.
 
 Agents are named Tenant I, II, III… in order of birth (`born_at`). A `life.json` with an unknown
 `schema_version`, or one that cannot be read, is skipped with a warning; the build goes on.
