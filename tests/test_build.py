@@ -192,6 +192,7 @@ class BuildTest(unittest.TestCase):
         story["code_version"] = HOSTILE
         story["rules"] = {HOSTILE: HOSTILE}
         story["constitution"] = HOSTILE
+        story["character"] = HOSTILE
         self.add(story)
         self.run_build({**CFG, "contact": HOSTILE, "living": {"name": HOSTILE, "url": "https://live.daysleft.live"}})
         for rel in ("index.html", "tenant-i/index.html"):
@@ -201,6 +202,40 @@ class BuildTest(unittest.TestCase):
             self.assertNotIn('" onmouseover="', page)
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
         self.assert_self_contained()
+
+    def test_character_is_shown_on_the_grave_after_the_constitution(self) -> None:
+        t = datetime(2026, 11, 2, tzinfo=timezone.utc)
+        story = life(t)
+        story["character"] = "## Your character\n\nYou play to win & \"name your moves\".\n"
+        self.add(story)
+        graves, err = self.run_build()
+        self.assertEqual(err, "")
+        self.assertEqual(graves[0]["character"], story["character"])
+        page = self.html("tenant-i/index.html")
+        block = ('<details id="character" open>\n<summary>The character it was born with</summary>\n'
+                 '<pre class="constitution">## Your character\n\nYou play to win &amp; &quot;name your moves&quot;.\n'
+                 '</pre>\n</details>')
+        self.assertIn(block, page)
+        self.assertLess(page.index('id="constitution"'), page.index('id="character"'))
+        self.assertIn('<a href="#character">The character it was born with</a>', page)
+        self.assert_self_contained()
+
+    def test_no_character_block_for_old_or_empty_stories(self) -> None:
+        t = datetime(2026, 11, 2, tzinfo=timezone.utc)
+        for i, value in enumerate(["absent", None, "", "  \n", 42, ["x"], {"a": 1}]):
+            story = life(t + timedelta(days=30 * i))
+            if value != "absent":
+                story["character"] = value
+            self.add(story)
+        graves, err = self.run_build()
+        self.assertEqual(err, "")
+        self.assertEqual(len(graves), 7)
+        self.assertEqual({g["character"] for g in graves}, {""})
+        for g in graves:
+            page = self.html(f"{g['slug']}/index.html")
+            self.assertNotIn('id="character"', page)
+            self.assertNotIn("#character", page)
+            self.assertNotIn("The character it was born with", page)
 
     def test_no_last_words(self) -> None:
         t = datetime(2026, 11, 2, tzinfo=timezone.utc)
