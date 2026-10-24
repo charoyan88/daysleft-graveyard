@@ -36,6 +36,7 @@ Content-Security-Policy allows only this site's own styles and fonts.
 | `living` | `{"name", "url"}` of the agent alive now, or `null`; change it when a new agent starts |
 | `contact` | the author's contact; empty = "not published yet" |
 | `refund_days` | the refund window in days, as on the live site's rules (`REFUND_WITHIN` in tenant/web.py); stated in the footer because the live site dies with its agent |
+| `launched` | the public launch as an ISO date or datetime (a date means 00:00 UTC), or `""` before the announcement; graves of agents born before it (all of them while it is empty) carry the note "Lived before the public launch, without an audience." |
 
 ## Build and test
 

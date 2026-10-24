@@ -62,6 +62,14 @@ def load_config(path: Path) -> dict[str, Any]:
         raise SystemExit("site.json: refund_days must be a positive whole number")
     if not isinstance(cfg.get("contact", ""), str):
         raise SystemExit("site.json: contact must be a string")
+    launched = cfg.get("launched")
+    if not isinstance(launched, str):
+        raise SystemExit('site.json: launched must be an ISO date or datetime, or "" before the public launch')
+    if launched:
+        try:
+            when(launched)
+        except (ValueError, OverflowError):
+            raise SystemExit(f"site.json: launched {launched!r} is not an ISO date or datetime") from None
     return cfg
 
 
@@ -82,6 +90,16 @@ def money(value: Any) -> Decimal:
 def when(value: Any) -> datetime:
     t = datetime.fromisoformat(str(value))
     return (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+
+
+def no_audience(g: dict[str, Any], css: str) -> str:
+    return f'<div class="{css}">{e("Lived before the public launch, without an audience.")}</div>\n' if g["pre_launch"] else ""
+
+
+def before_launch(g: dict[str, Any], cfg: dict[str, Any]) -> bool:
+    """Born before the public launch. A date-only `launched` means midnight UTC of that day (as for
+    any time without a zone, `when` reads it as UTC); while it is "" every grave counts."""
+    return not cfg["launched"] or g["born"] < when(cfg["launched"])
 
 
 def entry(row: Any) -> dict[str, Any] | None:
@@ -257,7 +275,7 @@ def stone(g: dict[str, Any]) -> str:
 <div class="rule"></div>
 <div class="days">{e(plural(days, "day"))}</div>
 <div class="money">earned {e(usd(g["earned"]))} &#183; spent {e(usd(g["rent"] + g["tokens"]))}</div>
-{quote_html}
+{no_audience(g, "money")}{quote_html}
 <a href="{e(g["slug"])}/">Read the grave<span class="sr-only"> of {e(g["name"])}</span></a>
 </article></li>"""
 
@@ -445,7 +463,7 @@ def grave_page(g: dict[str, Any], cfg: dict[str, Any]) -> str:
 <div class="rule"></div>
 <div class="lived">Lived {e(plural(lived // 86400, "day"))}, {e(plural(lived % 86400 // 3600, "hour"))}</div>
 <div class="how">Ran out of money on {e(stamp(g["died"]))}. Its life story was committed here, then its server was deleted.</div>
-</section>
+{no_audience(g, "how")}</section>
 <section class="last-words" aria-label="Last words">
 {words}
 </section>
@@ -506,6 +524,8 @@ def build(root: Path, out: Path, cfg: dict[str, Any]) -> list[dict[str, Any]]:
     if out.exists() and any(out.iterdir()) and not (out / MARKER).is_file():
         raise SystemExit(f"refusing to delete {out}: it is not empty and not an earlier build")
     graves = find_graves(root, out)
+    for g in graves:
+        g["pre_launch"] = before_launch(g, cfg)
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ASSETS, out / "assets")
