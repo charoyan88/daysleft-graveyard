@@ -19,7 +19,7 @@ import build  # noqa: E402
 HOSTILE = '</blockquote><script>alert(1)</script><img src=x onerror=alert(2)> " onmouseover="x" \'&amp;'
 CFG = {"repo": "charoyan88/daysleft-graves", "code_repo": "charoyan88/tenant",
        "living": {"name": "Tenant II", "url": "https://live.daysleft.live"}, "contact": "",
-       "refund_days": 7}
+       "refund_days": 7, "launched": ""}
 
 
 class Tags(HTMLParser):
@@ -331,12 +331,30 @@ class BuildTest(unittest.TestCase):
     def test_site_config_is_checked(self) -> None:
         bad = [{**CFG, "repo": "x"}, {**CFG, "code_repo": "x"}, {**CFG, "refund_days": 0},
                {**CFG, "refund_days": "7"}, {**CFG, "refund_days": True},
+               {k: v for k, v in CFG.items() if k != "launched"}, {**CFG, "launched": None},
+               {**CFG, "launched": 20251025}, {**CFG, "launched": "soon"}, {**CFG, "launched": "2025-13-40"}, {**CFG, "launched": "0001-01-01T00:00+01:00"},
                {**CFG, "living": {"name": "A", "url": "javascript:alert(1)"}}, {**CFG, "living": {"name": ""}}]
         for cfg in bad:
             path = Path(self.tmp.name) / "site.json"
             path.write_text(json.dumps(cfg), encoding="utf-8")
             with self.subTest(cfg=cfg), self.assertRaises(SystemExit):
                 build.load_config(path)
+
+    def test_note_for_graves_born_before_the_public_launch(self) -> None:
+        note = "Lived before the public launch, without an audience."
+        old, new = datetime(2026, 10, 1, tzinfo=timezone.utc), datetime(2026, 11, 2, tzinfo=timezone.utc)
+        self.add(life(old, days=3))
+        self.add(life(new, days=3))
+        for launched, expected in [("", [True, True]), ("2026-10-25", [True, False]),
+                                   ("2026-11-02T00:00:00+00:00", [True, False]), ("2026-11-02T00:00:01Z", [True, True]),
+                                   ("2026-09-01", [False, False])]:
+            with self.subTest(launched=launched):
+                graves, _ = self.run_build({**CFG, "launched": launched})
+                self.assertEqual([g["pre_launch"] for g in graves], expected)
+                home = self.html()
+                self.assertEqual(home.count(note), expected.count(True))
+                for g, has in zip(graves, expected):
+                    self.assertEqual(note in self.html(f"{g['slug']}/index.html"), has)
 
     def test_repo_site_json_is_valid(self) -> None:
         cfg = build.load_config(Path(build.__file__).with_name("site.json"))
