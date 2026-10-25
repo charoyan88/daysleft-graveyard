@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import io
 import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -355,6 +356,64 @@ class BuildTest(unittest.TestCase):
                 self.assertEqual(home.count(note), expected.count(True))
                 for g, has in zip(graves, expected):
                     self.assertEqual(note in self.html(f"{g['slug']}/index.html"), has)
+
+    def named(self, character: object) -> None:
+        shutil.rmtree(self.root, ignore_errors=True)
+        self.root.mkdir()
+        story = life(datetime(2026, 11, 2, tzinfo=timezone.utc))
+        if character is not None:
+            story["character"] = character
+        self.add(story)
+        self.run_build()
+
+    def test_personal_name_comes_first_with_the_house_name_beneath(self) -> None:
+        for character in ("Your name is Penny, and you are a monk of thrift.",
+                          "## Your character\n\nYour name is Penny, and you are a monk of thrift: save.",
+                          "# Title\n## Your character\nYour name is  Penny . You save.",
+                          "\n\nYour name is Penny", "## Your character\r\n\r\nYour name is Penny, x"):
+            with self.subTest(character=character):
+                self.named(character)
+                home, grave = self.html(), self.html("tenant-i/index.html")
+                self.assertIn('<h3 class="name">Penny</h3>\n<div class="dates">Tenant I</div>', home)
+                self.assertIn('<h1>Penny</h1>\n<div class="dates">Tenant I</div>', grave)
+                self.assertIn('href="tenant-i/">Penny (Tenant I)</a></th>', home)
+                self.assertIn("<title>Penny (Tenant I) — Days Left</title>", grave)
+                self.assertIn("The grave of Penny (Tenant I)", grave)
+                self.assertIn('<span class="sr-only"> of Penny (Tenant I)</span>', home)
+                self.assertTrue((self.out / "tenant-i" / "index.html").exists())
+
+    def test_without_a_name_in_the_character_pages_are_as_before(self) -> None:
+        for character in (None, 7, "", "Be thrifty.", "## Your character\n\nYour name is, well, none.",
+                          "Be thrifty.\n\nYour name is Penny, and you save.", "Your name is Penny and " + "x" * 40,
+                          "your name is Penny, and you save.", "Your name is " + "x" * 41 + ", ok.",
+                          "#motto\nYour name is Penny,"):
+            with self.subTest(character=character):
+                self.named(character)
+                home, grave = self.html(), self.html("tenant-i/index.html")
+                self.assertIn('<h3 class="name">Tenant I</h3>\n<div class="dates">', home)
+                self.assertIn('<h1>Tenant I</h1>\n<div class="dates">', grave)
+                self.assertIn('href="tenant-i/">Tenant I</a></th>', home)
+                self.assertIn("<title>Tenant I — Days Left</title>", grave)
+                self.assertNotIn("(Tenant I)", home + grave)
+
+    def test_name_is_the_rest_of_the_line_up_to_a_comma_or_period(self) -> None:
+        for character, name in (("Your name is Pen  ny, x", "Pen  ny"), ("Your name is Pen\nny, x", "Pen"),
+                                ("Your name is Penny and you save", "Penny and you save")):
+            with self.subTest(character=character):
+                self.named(character)
+                self.assertIn(f'<h1>{name}</h1>', self.html("tenant-i/index.html"))
+
+    def test_name_of_forty_characters_is_kept(self) -> None:
+        self.named("Your name is " + "x" * 40 + ", ok.")
+        self.assertIn("x" * 40 + " (Tenant I)", self.html())
+
+    def test_hostile_personal_name_is_escaped(self) -> None:
+        self.named('Your name is <script>alert(1)</script> & "x", and you save.')
+        for rel in ("index.html", "tenant-i/index.html"):
+            page = self.html(rel)
+            self.assertNotIn("<script", page)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;x&quot; (Tenant I)", page)
+        self.assert_self_contained()
 
     def test_repo_site_json_is_valid(self) -> None:
         cfg = build.load_config(Path(build.__file__).with_name("site.json"))

@@ -18,6 +18,11 @@ then deletes its server. Each grave is that commit, so it cannot be quietly edit
 Agents are named Tenant I, II, III… in order of birth (`born_at`). A `life.json` with an unknown
 `schema_version`, or one that cannot be read, is skipped with a warning; the build goes on.
 
+If the first line of a `life.json`'s `character` that is neither blank nor a Markdown heading begins
+"Your name is <name>," (the name ends at the first comma or period, or the end of the line; 1 to 40
+characters), that personal name is shown first ("Penny", with "Tenant I"
+beneath it; "Penny (Tenant I)" in the table and the page title). The URL stays `tenant-<n>/`.
+
 ## Safety
 
 Everything in `life.json` was written by the agent or comes from its database, so every string is

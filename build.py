@@ -144,6 +144,7 @@ def read_grave(path: Path, root: Path) -> dict[str, Any]:
         "models": [str(models[k]) for k in ("cheap", "strong") if models.get(k)],
         "code_version": str(life.get("code_version") or "unknown"),
         "rules": {str(k): v for k, v in rules.items()},
+        "agent": agent_name(character),  # TEN-75
         "constitution": str(life.get("constitution") or ""),
         "character": character if isinstance(character, str) and character.strip() else "",
     }
@@ -169,6 +170,33 @@ def find_graves(root: Path, skip: Path) -> list[dict[str, Any]]:
 
 
 # ---------- formatting ----------
+
+def agent_name(character: Any) -> str:
+    """The personal name: the first line of the character that is neither blank nor a Markdown heading must
+    begin "Your name is "; the name is the rest of that line up to the first "," or "." (1 to 40 characters).
+    The same rule as the Tenant repo and the live page."""
+    if not isinstance(character, str):
+        return ""
+    for line in character.replace("\r\n", "\n").split("\n"):
+        if line.strip() == "" or re.match(r"\s*#{1,6}(\s|$)", line):
+            continue
+        line = line.lstrip()
+        if not line.startswith("Your name is "):
+            return ""
+        name = re.split(r"[,.]", line[len("Your name is "):], maxsplit=1)[0].strip()
+        return name if 1 <= len(name) <= 40 else ""
+    return ""
+
+
+def label(g: dict[str, Any]) -> str:
+    """How a person reading calls the grave: "Penny (Tenant I)", or "Tenant I" when it has no personal name."""
+    return f"{g['agent']} ({g['name']})" if g["agent"] else g["name"]
+
+
+def titles(g: dict[str, Any], css: str) -> str:
+    """The personal name's subtitle: the house name and ordinal beneath it. Nothing without a personal name."""
+    return f'\n<div class="{css}">{e(g["name"])}</div>' if g["agent"] else ""
+
 
 def roman(n: int) -> str:
     out = ""
@@ -270,13 +298,13 @@ def stone(g: dict[str, Any]) -> str:
                   else '<p class="silent">It left no words.</p>')
     days = g["lived"] // 86400
     return f"""<li><article class="stone">
-<h3 class="name">{e(g["name"])}</h3>
+<h3 class="name">{e(g["agent"] or g["name"])}</h3>{titles(g, "dates")}
 <div class="dates">{e(day(g["born"]))} &#8211; {e(day(g["died"]))}</div>
 <div class="rule"></div>
 <div class="days">{e(plural(days, "day"))}</div>
 <div class="money">earned {e(usd(g["earned"]))} &#183; spent {e(usd(g["rent"] + g["tokens"]))}</div>
 {no_audience(g, "money")}{quote_html}
-<a href="{e(g["slug"])}/">Read the grave<span class="sr-only"> of {e(g["name"])}</span></a>
+<a href="{e(g["slug"])}/">Read the grave<span class="sr-only"> of {e(label(g))}</span></a>
 </article></li>"""
 
 
@@ -313,7 +341,7 @@ def comparison(graves: list[dict[str, Any]]) -> str:
         said = spoken(g)
         last = e(clip(said[1], 140)) if said else '<span class="faint">no words</span>'
         rows.append(f"""<tr>
-<th scope="row"><a href="{e(g["slug"])}/">{e(g["name"])}</a></th>
+<th scope="row"><a href="{e(g["slug"])}/">{e(label(g))}</a></th>
 <td class="num">{g["lived"] // 86400} d</td>
 <td class="num income">{e(usd(g["earned"]))}</td>
 <td class="num">{e(usd(g["rent"]))}</td>
@@ -458,7 +486,7 @@ def grave_page(g: dict[str, Any], cfg: dict[str, Any]) -> str:
 <main class="stack">
 <section class="monument">
 <div class="ord">{e(ordinal)}</div>
-<h1>{e(g["name"])}</h1>
+<h1>{e(g["agent"] or g["name"])}</h1>{titles(g, "dates")}
 <div class="dates">{e(day(g["born"]))} &#8212; {e(day(g["died"]))}</div>
 <div class="rule"></div>
 <div class="lived">Lived {e(plural(lived // 86400, "day"))}, {e(plural(lived % 86400 // 3600, "hour"))}</div>
@@ -510,7 +538,7 @@ def grave_page(g: dict[str, Any], cfg: dict[str, Any]) -> str:
 </main>
 {footer(cfg, "../", '<span>The server was deleted after this grave was written. There is no backup.</span>' + chr(10))}
 </div>"""
-    return page(f"{g['name']} — Days Left", f"The grave of {g['name']}, an AI that paid its own rent.", "../", body)
+    return page(f"{label(g)} — Days Left", f"The grave of {label(g)}, an AI that paid its own rent.", "../", body)
 
 
 # ---------- build ----------
