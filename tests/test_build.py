@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build  # noqa: E402
 
 HOSTILE = '</blockquote><script>alert(1)</script><img src=x onerror=alert(2)> " onmouseover="x" \'&amp;'
-CFG = {"repo": "charoyan88/daysleft-graves", "code_repo": "charoyan88/tenant",
+CFG = {"repo": "daysleft/daysleft-graves", "code_repo": "daysleft/tenant",
        "living": {"name": "Tenant II", "url": "https://live.daysleft.live"}, "contact": "",
        "refund_days": 7, "launched": ""}
 
@@ -165,8 +165,8 @@ class BuildTest(unittest.TestCase):
         self.assertIn("1 paid order", g1)
         self.assertIn("−$22.56", g1)  # 47 days of rent at $0.48
         self.assertIn("<polyline", g1)
-        self.assertIn("https://github.com/charoyan88/tenant/commit/0123456789abcdef0123456789abcdef01234567", g1)
-        self.assertIn("https://github.com/charoyan88/daysleft-graves/commits/main/tenant/2026-11-02T120000Z", g1)
+        self.assertIn("https://github.com/daysleft/tenant/commit/0123456789abcdef0123456789abcdef01234567", g1)
+        self.assertIn("https://github.com/daysleft/daysleft-graves/commits/main/tenant/2026-11-02T120000Z", g1)
         self.assertIn("TENANT_RENT_USD_PER_DAY", g1)
         self.assertIn("code default", g1)
         self.assertIn("Pay your rent.", g1)
@@ -417,7 +417,7 @@ class BuildTest(unittest.TestCase):
 
     def test_repo_site_json_is_valid(self) -> None:
         cfg = build.load_config(Path(build.__file__).with_name("site.json"))
-        self.assertEqual(cfg["repo"], "charoyan88/daysleft-graveyard")
+        self.assertEqual(cfg["repo"], "daysleft/daysleft-graveyard")
         self.assertEqual(cfg["code_repo"], "")  # the code repository is private for now
 
     def test_code_version_without_a_code_repo_is_shown_without_a_link(self) -> None:
@@ -426,7 +426,7 @@ class BuildTest(unittest.TestCase):
         g1 = self.html("tenant-i/index.html")
         self.assertIn("0123456789abcdef0123456789abcdef01234567", g1)
         self.assertNotIn("/commit/0123456789abcdef", g1)
-        self.assertNotIn("charoyan88/tenant", g1)
+        self.assertNotIn("daysleft/tenant", g1)
 
     def test_money_formatting(self) -> None:
         self.assertEqual(build.usd(Decimal("-0.355")), "−$0.36")

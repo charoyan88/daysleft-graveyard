@@ -1,6 +1,6 @@
 # Days Left: the graveyard
 
-Graves of the agents from [Tenant](https://github.com/charoyan88/tenant): an AI that pays its own
+Graves of the agents from [Tenant](https://live.daysleft.live): an AI that pays its own
 rent and LLM costs, and whose server is deleted when the money runs out.
 
 When an agent dies, its watchdog commits `<run>/life.json` (and `tombstone.md`) to this repository,
