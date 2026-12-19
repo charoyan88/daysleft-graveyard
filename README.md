@@ -52,6 +52,5 @@ Python 3.11+, standard library only:
 
 ## Deploy
 
-`.github/workflows/pages.yml` tests and builds on every push and pull request. Deploy is manual
-(`workflow_dispatch`) while the repository is private; see the comment at the top of the workflow
-for the switch at launch. The custom domain is set in the repository's Pages settings.
+`.github/workflows/pages.yml` tests and builds on every push and pull request, and deploys every
+push to main. The custom domain is set in the repository's Pages settings.

@@ -1,9 +1,7 @@
 name: Graveyard
 
 # Tests and builds the site on every push and pull request.
-# Deploy to GitHub Pages is manual only while the repository is private (free Pages needs a
-# public repo). At launch (TEN-25): make the repo public, enable Pages with source
-# "GitHub Actions", then add `github.event_name == 'push' ||` to the deploy job's `if`.
+# Deploys to GitHub Pages on every push to main (and by hand).
 on:
   push:
     branches: [main]
@@ -35,7 +33,7 @@ jobs:
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     permissions:
       pages: write

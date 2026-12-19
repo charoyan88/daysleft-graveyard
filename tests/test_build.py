@@ -417,7 +417,7 @@ class BuildTest(unittest.TestCase):
 
     def test_repo_site_json_is_valid(self) -> None:
         cfg = build.load_config(Path(build.__file__).with_name("site.json"))
-        self.assertEqual(cfg["repo"], "charoyan88/daysleft-graves")
+        self.assertEqual(cfg["repo"], "charoyan88/daysleft-graveyard")
         self.assertEqual(cfg["code_repo"], "")  # the code repository is private for now
 
     def test_code_version_without_a_code_repo_is_shown_without_a_link(self) -> None:
