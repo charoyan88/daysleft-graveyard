@@ -2,7 +2,7 @@
 """Build the Days Left graveyard: a static site from every <run>/life.json in this repo.
 
 The tenant's watchdog commits <run>/life.json when an agent dies (format: tenant/watchdog.py,
-_life_story(), schema_version 1). Everything in it was written by the agent or comes from its
+_life_story(), schema_version 1 or 2; version 2 names one main model). Everything in it was written by the agent or comes from its
 database, so every string is escaped. The pages load nothing from other hosts and run no JS.
 
 Usage: python3 build.py [--root .] [--out _site]
@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-SCHEMA_VERSIONS = {1}
+SCHEMA_VERSIONS = {1, 2}
 MARKER = ".nojekyll"  # written by every build; marks a folder build() may delete and rewrite
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
@@ -141,7 +141,7 @@ def read_grave(path: Path, root: Path) -> dict[str, Any]:
         "ledger": [(r.get("id") or 0, when(r["ts"]), money(r["amount_usd"]), str(r.get("kind", ""))) for r in ledger],
         "diary": diary,
         "last_words": words,
-        "models": [str(models[k]) for k in ("cheap", "strong") if models.get(k)],
+        "models": [str(models[k]) for k in ("main", "cheap", "strong") if models.get(k)],
         "code_version": str(life.get("code_version") or "unknown"),
         "rules": {str(k): v for k, v in rules.items()},
         "agent": agent_name(character),  # TEN-75

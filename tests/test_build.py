@@ -256,13 +256,26 @@ class BuildTest(unittest.TestCase):
     def test_unknown_schema_version_is_skipped_with_a_warning(self) -> None:
         t = datetime(2026, 11, 2, tzinfo=timezone.utc)
         self.add(life(t, words="Kept."))
-        self.add(life(t + timedelta(days=30), version=2))
+        self.add(life(t + timedelta(days=30), version=3))
         self.add("{not json", run="tenant/broken")
         graves, err = self.run_build()
         self.assertEqual([g["name"] for g in graves], ["Tenant I"])
-        self.assertIn("unknown schema_version 2", err)
+        self.assertIn("unknown schema_version 3", err)
         self.assertIn("tenant/broken/life.json", err)
         self.assertFalse((self.out / "tenant-ii").exists())
+
+    def test_a_version_2_grave_shows_its_main_model(self) -> None:
+        t = datetime(2026, 11, 2, tzinfo=timezone.utc)
+        self.add(life(t))
+        story = life(t + timedelta(days=30), version=2)
+        story["models"] = {"main": "claude-sonnet-5-5"}
+        self.add(story)
+        graves, err = self.run_build()
+        self.assertEqual([g["name"] for g in graves], ["Tenant I", "Tenant II"])
+        self.assertEqual(graves[0]["models"], ["claude-haiku-4-5", "claude-sonnet-5-5"])
+        self.assertEqual(graves[1]["models"], ["claude-sonnet-5-5"])
+        self.assertIn("claude-sonnet-5-5", self.html("tenant-ii/index.html"))
+        self.assertNotIn("unknown schema_version", err)
 
     def test_ignores_hidden_and_output_folders(self) -> None:
         t = datetime(2026, 11, 2, tzinfo=timezone.utc)
