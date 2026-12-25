@@ -110,9 +110,9 @@ td.last{overflow-wrap:anywhere;font-family:var(--serif);font-style:italic;font-s
 .foot a{color:var(--muted)}
 
 /* grave page */
-.monument{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;padding:72px 24px 64px;background:var(--stone);border:1px solid var(--stone-line);border-radius:320px 320px 4px 4px}
+.monument{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;padding:72px 24px 64px;width:100%;max-width:620px;margin:0 auto;box-sizing:border-box;background:var(--stone);border:1px solid var(--stone-line);border-radius:320px 320px 4px 4px}
 .monument .ord{font-family:var(--mono);font-size:13px;letter-spacing:.24em;color:var(--faint)}
-.monument h1{font-family:var(--serif);font-weight:600;font-size:clamp(56px,10vw,120px);line-height:1;letter-spacing:.1em;text-transform:uppercase;color:var(--text-2)}
+.monument h1{font-family:var(--serif);font-weight:600;font-size:clamp(44px,12vw,92px);line-height:1;letter-spacing:.1em;overflow-wrap:anywhere;text-transform:uppercase;color:var(--text-2)}
 .monument .dates{font-family:var(--mono);font-size:16px;color:var(--muted)}
 .monument .rule{width:64px}
 .monument .lived{font-family:var(--serif);font-size:36px;line-height:1.2}
